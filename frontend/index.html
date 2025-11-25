@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 BiblioTech | Sistema Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' },
+                        accent: { 500: '#f472b6', 600: '#e879f9' }
+                    },
+                    animation: { 'fade-in-up': 'fadeInUp 0.5s ease-out' },
+                    keyframes: { fadeInUp: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background: linear-gradient(135deg, #fce7f3 0%, #e0e7ff 50%, #d1fae5 100%); min-height: 100vh; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15); }
+        .btn-gradient { background-size: 200% auto; transition: 0.5s; }
+        .btn-gradient:hover { background-position: right center; }
+        .input-modern { @apply w-full px-4 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none transition-all; }
+        .notification-badge { @apply absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center; }
+    </style>
+</head>
+<body class="text-gray-700 antialiased selection:bg-accent-500 selection:text-white">
+
+    <!-- ==================== LOGIN / REGISTER ==================== -->
+    <div id="authSection" class="min-h-screen flex items-center justify-center p-6">
+        <div class="max-w-5xl w-full grid md:grid-cols-2 gap-0 shadow-2xl rounded-3xl overflow-hidden animate-fade-in-up">
+            <div class="hidden md:flex flex-col justify-center items-center bg-gradient-to-br from-brand-600 to-accent-500 p-12 text-white relative">
+                <div class="z-10 text-center">
+                    <div class="mb-6 inline-block p-4 rounded-full bg-white/20 backdrop-blur-sm shadow-lg"><i class="fa-solid fa-book-open-reader text-6xl"></i></div>
+                    <h1 class="text-4xl font-bold mb-4">BiblioTech</h1>
+                    <p class="text-brand-100 text-lg">Gestión inteligente, reactiva y potenciada por IA.</p>
+                </div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-xl p-10 flex flex-col justify-center">
+                <div class="flex justify-center mb-8 bg-gray-100 p-1 rounded-xl self-center">
+                    <button onclick="toggleAuth('login')" id="tabLogin" class="px-6 py-2 rounded-lg text-sm font-medium bg-white shadow-sm text-gray-800">Ingresar</button>
+                    <button onclick="toggleAuth('register')" id="tabRegister" class="px-6 py-2 rounded-lg text-sm font-medium text-gray-500 hover:text-gray-800">Registrarse</button>
+                </div>
+                <form id="loginForm" class="space-y-5">
+                    <input type="text" id="login_user" value="admin_master" class="input-modern" placeholder="Usuario" required>
+                    <input type="password" id="login_pass" value="password123" class="input-modern" placeholder="Contraseña" required>
+                    <button type="submit" class="w-full py-3 rounded-lg bg-gradient-to-r from-brand-600 to-accent-500 text-white font-bold shadow-lg btn-gradient">Iniciar Sesión</button>
+                </form>
+                <form id="registerForm" class="space-y-5 hidden">
+                    <input type="text" id="reg_user" class="input-modern" placeholder="Usuario" required>
+                    <input type="email" id="reg_email" class="input-modern" placeholder="Email" required>
+                    <input type="password" id="reg_pass" class="input-modern" placeholder="Contraseña" required>
+                    <button type="submit" class="w-full py-3 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-bold shadow-lg btn-gradient">Crear Cuenta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div id="appSection" class="hidden min-h-screen flex flex-col">
+        <nav class="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-gradient-to-r from-brand-600 to-accent-500 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-lg"><i class="fa-solid fa-layer-group"></i></div>
+                        <span class="text-xl font-bold text-gray-800 tracking-tight">BiblioTech</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <!-- 🔔 BOTÓN DE NOTIFICACIONES -->
+                        <div class="relative">
+                            <button onclick="toggleNotifications()" class="p-2 text-gray-500 hover:text-brand-600 transition relative">
+                                <i class="fa-solid fa-bell text-xl"></i>
+                                <span id="notifBadge" class="notification-badge hidden">0</span>
+                            </button>
+                            <!-- Dropdown de Notificaciones -->
+                            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
+                                <div class="p-3 bg-gray-50 border-b font-bold text-sm text-gray-600 flex justify-between">
+                                    <span>Notificaciones</span>
+                                    <button onclick="clearNotifications()" class="text-xs text-blue-500 hover:underline">Limpiar</button>
+                                </div>
+                                <div id="notifList" class="max-h-64 overflow-y-auto p-2 space-y-2">
+                                    <div class="text-center text-gray-400 text-xs py-4">Sin notificaciones nuevas</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-right hidden sm:block">
+                            <p id="currentUsername" class="text-sm font-bold text-gray-900 leading-none"></p>
+                            <p id="currentRole" class="text-xs font-medium text-gray-500 mt-1 bg-gray-100 px-2 py-0.5 rounded-full inline-block"></p>
+                        </div>
+                        <button onclick="logout()" class="p-2 text-gray-400 hover:text-rose-500 transition" title="Cerrar Sesión"><i class="fa-solid fa-power-off text-xl"></i></button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow p-6 max-w-7xl mx-auto w-full space-y-6 animate-fade-in-up">
+            
+            <!-- Menú Principal -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <button onclick="loadView('books')" class="group p-4 rounded-2xl bg-white border hover:border-brand-200 shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-book"></i></div>
+                    <span class="text-sm font-bold text-gray-600">Libros</span>
+                </button>
+                <button onclick="loadView('loans_me')" class="group p-4 rounded-2xl bg-white border hover:border-amber-200 shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    <span class="text-sm font-bold text-gray-600">Mis Préstamos</span>
+                </button>
+                
+                <!-- Staff Buttons -->
+                <button onclick="loadView('users')" class="staff-only hidden group p-4 rounded-2xl bg-white border hover:border-rose-200 shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-users-gear"></i></div>
+                    <span class="text-sm font-bold text-gray-600">Usuarios</span>
+                </button>
+                <button onclick="loadView('authors')" class="staff-only hidden group p-4 rounded-2xl bg-white border hover:border-purple-200 shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-feather-pointed"></i></div>
+                    <span class="text-sm font-bold text-gray-600">Autores</span>
+                </button>
+                <button onclick="loadView('loans_all')" class="staff-only hidden group p-4 rounded-2xl bg-white border hover:border-teal-200 shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-chart-pie"></i></div>
+                    <span class="text-sm font-bold text-gray-600">Reportes</span>
+                </button>
+            </div>
+
+            <!-- 🔎 BARRA DE BÚSQUEDA (Solo visible en Libros) -->
+            <div id="searchContainer" class="hidden bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex gap-2">
+                <div class="relative flex-grow">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+                    <input type="text" id="searchInput" class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Buscar por título..." onkeypress="if(event.key==='Enter') performSearch()">
+                </div>
+                <button onclick="performSearch()" class="bg-brand-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-brand-700 transition">Buscar</button>
+            </div>
+
+            <!-- Formularios Ocultos -->
+            <div id="formsContainer" class="hidden space-y-6">
+                <!-- Form Libro -->
+                <div id="formBook" class="glass-card p-6 rounded-2xl hidden border-l-4 border-brand-500 relative">
+                    <button onclick="hideForms()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    <h3 class="text-lg font-bold mb-6 text-brand-800">📖 Registrar Nuevo Libro</h3>
+                    <form onsubmit="handleCreateBook(event)" class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                        <input id="b_isbn" type="text" placeholder="ISBN" required class="input-modern md:col-span-1">
+                        <input id="b_title" type="text" placeholder="Título" required class="input-modern md:col-span-2">
+                        <input id="b_year" type="number" placeholder="Año" required class="input-modern md:col-span-1">
+                        <input id="b_copies" type="number" placeholder="Copias" required class="input-modern md:col-span-1">
+                        <input id="b_authorId" type="number" placeholder="ID Autor" required class="input-modern md:col-span-1">
+                        <button type="submit" class="btn-gradient bg-gradient-to-r from-brand-600 to-accent-500 text-white py-3 rounded-lg font-bold md:col-span-6 mt-2">Guardar</button>
+                    </form>
+                </div>
+                <!-- Form Autor -->
+                <div id="formAuthor" class="glass-card p-6 rounded-2xl hidden border-l-4 border-purple-500 relative">
+                    <button onclick="hideForms()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    <h3 class="text-lg font-bold mb-6 text-purple-800">✍️ Registrar Autor</h3>
+                    <form onsubmit="handleCreateAuthor(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input id="a_name" type="text" placeholder="Nombre" class="input-modern" required>
+                        <input id="a_lastname" type="text" placeholder="Apellido" class="input-modern" required>
+                        <button type="submit" class="btn-gradient bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white py-3 rounded-lg font-bold md:col-span-2 mt-2">Guardar</button>
+                    </form>
+                </div>
+                <!-- Form Usuario -->
+                <div id="formUser" class="glass-card p-6 rounded-2xl hidden border-l-4 border-rose-500 relative">
+                    <button onclick="hideForms()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    <h3 class="text-lg font-bold mb-6 text-rose-800">👤 Registrar Personal</h3>
+                    <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input id="u_user" type="text" placeholder="Username" class="input-modern" required>
+                        <input id="u_email" type="email" placeholder="Email" class="input-modern" required>
+                        <input id="u_pass" type="password" placeholder="Contraseña" class="input-modern" required>
+                        <select id="u_role" class="input-modern cursor-pointer bg-white"></select>
+                        <button type="submit" class="btn-gradient bg-gradient-to-r from-rose-600 to-pink-600 text-white py-3 rounded-lg font-bold md:col-span-2 mt-2">Crear</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                    <h2 id="tableTitle" class="text-xl font-bold text-gray-800">Bienvenido</h2>
+                    <button id="addBtn" class="hidden px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Nuevo
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50/50" id="tableHead"></thead>
+                        <tbody class="bg-white/50 divide-y divide-gray-100" id="tableBody"></tbody>
+                    </table>
+                    <div id="loading" class="hidden flex flex-col items-center justify-center py-12 text-gray-400"><i class="fa-solid fa-circle-notch fa-spin text-3xl mb-3 text-brand-500"></i><span class="text-sm font-medium">Cargando...</span></div>
+                    <div id="empty" class="flex flex-col items-center justify-center py-16 text-gray-400"><i class="fa-regular fa-folder-open text-4xl mb-3 opacity-50"></i><span class="text-sm">Sin datos</span></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL PRÉSTAMO (NUEVO) ==================== -->
+    <div id="loanModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md mx-auto rounded-2xl shadow-xl p-6 transform transition-all">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Confirmar Préstamo</h3>
+            <form id="loanForm" class="space-y-4">
+                <input type="hidden" id="loan_isbn">
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Libro</label>
+                    <p id="loan_isbn_display" class="font-mono text-lg text-brand-600 font-bold"></p>
+                </div>
+
+                <div id="loan_user_container" class="hidden">
+                    <label class="text-xs font-bold text-gray-500 uppercase">Prestar a (Usuario)</label>
+                    <input id="loan_user" type="text" class="input-modern mt-1" placeholder="Dejar vacío si es para ti">
+                    <p class="text-xs text-gray-400 mt-1">* Solo Staff</p>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Duración (Días)</label>
+                    <input id="loan_days" type="number" class="input-modern mt-1" value="14" min="1" max="60">
+                    <p class="text-xs text-gray-400 mt-1">Fecha de devolución estimada: <span id="return_date_preview" class="font-bold text-gray-600"></span></p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-4">
+                    <button type="button" onclick="toggleModal('loanModal')" class="px-4 py-2 rounded-lg text-gray-500 hover:bg-gray-100 font-medium transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 shadow-lg shadow-green-200 transition">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Usuario -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md mx-auto rounded-2xl shadow-xl p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Editar Usuario</h3>
+            <form id="editUserForm" class="space-y-4">
+                <input type="hidden" id="edit_user_id">
+                <input id="edit_email" type="email" class="input-modern" placeholder="Email">
+                <select id="edit_role" class="input-modern bg-white"><option value="">(Sin cambio)</option><option value="ADMIN">ADMINISTRADOR</option><option value="LIBRARIAN">BIBLIOTECARIO</option><option value="USER">USUARIO</option></select>
+                <input id="edit_password" type="password" class="input-modern" placeholder="Nueva Contraseña (Opcional)">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleModal('editModal')" class="px-4 py-2 rounded-lg text-gray-500 hover:bg-gray-100">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 text-white hover:bg-brand-700">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-xl text-white font-medium shadow-2xl transform translate-y-20 opacity-0 transition-all duration-500 z-50 flex items-center gap-3 backdrop-blur-sm hidden"></div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+        let currentUser = null;
+        let notifications = [];
+
+        document.addEventListener('DOMContentLoaded', init);
+
+        function init() {
+            const savedNotifs = localStorage.getItem('notifications');
+            if (savedNotifs) {
+                notifications = JSON.parse(savedNotifs);
+                updateNotifBadge();
+            }
+            const token = localStorage.getItem('token');
+            if (token) validateToken(token);
+            else showLogin();
+            
+            // Calcular fecha preview al cambiar días
+            document.getElementById('loan_days').addEventListener('input', updateReturnDatePreview);
+        }
+        
+        function updateReturnDatePreview() {
+            const days = parseInt(document.getElementById('loan_days').value) || 14;
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            document.getElementById('return_date_preview').textContent = date.toLocaleDateString();
+        }
+
+        // --- NOTIFICATIONS SYSTEM ---
+        function addNotification(msg, type = 'info') {
+            const notif = { id: Date.now(), msg, type, time: new Date().toLocaleTimeString() };
+            notifications.unshift(notif);
+            localStorage.setItem('notifications', JSON.stringify(notifications));
+            updateNotifBadge();
+            renderNotifications();
+        }
+        
+        function updateNotifBadge() {
+            const badge = document.getElementById('notifBadge');
+            if (notifications.length > 0) {
+                badge.textContent = notifications.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notifDropdown');
+            dropdown.classList.toggle('hidden');
+            if (!dropdown.classList.contains('hidden')) {
+                renderNotifications();
+            }
+        }
+
+        function clearNotifications() {
+            notifications = [];
+            localStorage.removeItem('notifications');
+            updateNotifBadge();
+            renderNotifications();
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notifList');
+            list.innerHTML = '';
+            if (notifications.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-400 text-xs py-4">Sin notificaciones nuevas</div>';
+                return;
+            }
+            notifications.forEach(n => {
+                const color = n.type === 'success' ? 'text-green-600 bg-green-50' : n.type === 'error' ? 'text-red-600 bg-red-50' : 'text-blue-600 bg-blue-50';
+                const icon = n.type === 'success' ? 'fa-check-circle' : n.type === 'error' ? 'fa-circle-exclamation' : 'fa-info-circle';
+                list.innerHTML += `
+                    <div class="p-2 rounded-lg text-sm ${color} flex items-start gap-2 mb-1">
+                        <i class="fa-solid ${icon} mt-1"></i>
+                        <div><p>${n.msg}</p><span class="text-xs opacity-75">${n.time}</span></div>
+                    </div>`;
+            });
+        }
+
+        // --- LOAN STATUS CHECKER ---
+        async function checkLoanStatus() {
+            const data = await fetchApi('/loans/me');
+            if (!data || !Array.isArray(data)) return;
+            const now = new Date();
+            data.forEach(loan => {
+                if (!loan.returned) {
+                    const dueDate = new Date(loan.dueDate);
+                    const isOverdue = dueDate < now;
+                    const msg = isOverdue 
+                        ? `⚠️ ALERTA: El préstamo del libro ${loan.isbn} ha VENCIDO (${dueDate.toLocaleDateString()})`
+                        : `📅 Recordatorio: Tienes el libro ${loan.isbn} hasta el ${dueDate.toLocaleDateString()}`;
+                    const type = isOverdue ? 'error' : 'info';
+                    const alreadyExists = notifications.some(n => n.msg === msg);
+                    if (!alreadyExists) addNotification(msg, type);
+                }
+            });
+        }
+
+        // --- AUTH & UI ---
+        function toggleAuth(view) {
+            document.getElementById('loginForm').classList.toggle('hidden', view !== 'login');
+            document.getElementById('registerForm').classList.toggle('hidden', view === 'login');
+            document.getElementById('tabLogin').classList.toggle('bg-white', view === 'login');
+            document.getElementById('tabRegister').classList.toggle('bg-white', view !== 'login');
+        }
+
+        async function handleAuth(type, data) {
+            const endpoint = type === 'login' ? '/auth/login' : '/auth/register';
+            try {
+                const res = await fetch(API_URL + endpoint, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+                const resData = await res.json();
+                if(res.ok) {
+                    if(type === 'login') { localStorage.setItem('token', resData.accessToken); validateToken(resData.accessToken); showToast('Bienvenido'); }
+                    else { showToast('Registro exitoso', true); toggleAuth('login'); }
+                } else showToast(resData.message || 'Error', false);
+            } catch(e) { showToast('Error de conexión', false); }
+        }
+
+        function showLogin() {
+            document.getElementById('authSection').classList.remove('hidden');
+            document.getElementById('appSection').classList.add('hidden');
+            localStorage.removeItem('token');
+        }
+
+        function logout() { localStorage.removeItem('token'); location.reload(); }
+
+        function validateToken(token) {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                if (payload.exp * 1000 < Date.now()) throw new Error();
+                const roles = payload.roles ? (Array.isArray(payload.roles) ? payload.roles : payload.roles.split(',')) : ['ROLE_USER'];
+                currentUser = { username: payload.sub, role: roles[0].trim() };
+                updateUI(currentUser);
+            } catch(e) { logout(); }
+        }
+
+        function updateUI(user) {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('appSection').classList.remove('hidden');
+            document.getElementById('currentUsername').textContent = user.username;
+            document.getElementById('currentRole').textContent = user.role.replace('ROLE_', '');
+            
+            const isStaff = ['ROLE_ADMIN', 'ROLE_LIBRARIAN'].includes(user.role);
+            document.querySelectorAll('.staff-only').forEach(el => el.style.display = isStaff ? 'flex' : 'none');
+            if(isStaff) document.getElementById('u_role').innerHTML = user.role === 'ROLE_ADMIN' ? '<option value="ADMIN">Admin</option><option value="LIBRARIAN">Bibliotecario</option><option value="USER">Usuario</option>' : '<option value="USER">Usuario</option>';
+            
+            loadView('books');
+            checkLoanStatus();
+        }
+
+        async function fetchApi(endpoint, method = 'GET', body = null) {
+            try {
+                const res = await fetch(API_URL + endpoint, {
+                    method,
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' },
+                    body: body ? JSON.stringify(body) : null
+                });
+                if(res.status === 204) return {};
+                const contentType = res.headers.get("content-type");
+                const data = contentType && contentType.includes("json") ? await res.json() : { message: await res.text() };
+                if(!res.ok) throw new Error(data.message || `Error ${res.status}`);
+                return data;
+            } catch(e) { showToast(e.message, false); return null; }
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return loadView('books');
+            const data = await fetchApi(`/books/search?query=${encodeURIComponent(query)}`);
+            if (data) renderTable(data, `Resultados para "${query}"`, 'books');
+        }
+
+        async function loadView(view) {
+            hideForms();
+            document.getElementById('searchContainer').classList.toggle('hidden', view !== 'books');
+            const els = { head: document.getElementById('tableHead'), body: document.getElementById('tableBody'), title: document.getElementById('tableTitle'), btn: document.getElementById('addBtn'), load: document.getElementById('loading'), empty: document.getElementById('empty') };
+            els.body.innerHTML = ''; els.head.innerHTML = ''; els.empty.classList.add('hidden'); els.load.classList.remove('hidden'); els.btn.classList.add('hidden');
+            let data = [], endpoint = '';
+            try {
+                if(view === 'books') {
+                    els.title.textContent = 'Catálogo de Libros'; endpoint = '/books';
+                    if(['ROLE_ADMIN', 'ROLE_LIBRARIAN'].includes(currentUser.role)) { els.btn.classList.remove('hidden'); els.btn.onclick = () => showForm('formBook'); }
+                } else if(view === 'loans_me') { els.title.textContent = 'Mis Préstamos'; endpoint = '/loans/me';
+                } else if(view === 'users') {
+                    els.title.textContent = 'Usuarios'; endpoint = '/users'; els.btn.classList.remove('hidden'); els.btn.onclick = () => showForm('formUser');
+                } else if(view === 'authors') {
+                    els.title.textContent = 'Autores'; endpoint = '/authors'; els.btn.classList.remove('hidden'); els.btn.onclick = () => showForm('formAuthor');
+                } else if(view === 'loans_all') { els.title.textContent = 'Reporte Global'; endpoint = '/loans'; }
+
+                const res = await fetchApi(endpoint);
+                data = Array.isArray(res) ? res : [];
+                renderTable(data, null, view);
+            } catch(e) { showToast(e.message, false); els.load.classList.add('hidden'); }
+        }
+
+        function renderTable(data, customTitle, view) {
+            const els = { head: document.getElementById('tableHead'), body: document.getElementById('tableBody'), title: document.getElementById('tableTitle'), load: document.getElementById('loading'), empty: document.getElementById('empty') };
+            els.load.classList.add('hidden');
+            if(customTitle) els.title.textContent = customTitle;
+            if (!data || data.length === 0) { els.empty.classList.remove('hidden'); return; }
+            els.empty.classList.add('hidden');
+
+            let cols = [];
+            if(view === 'books') cols = ['ISBN', 'Título', 'Autor', 'Stock'];
+            else if(view === 'loans_me') cols = ['#', 'Libro', 'Fecha', 'Estado'];
+            else if(view === 'users') cols = ['Username', 'Email', 'Rol'];
+            else if(view === 'authors') cols = ['ID', 'Nombre', 'Apellido'];
+            else if(view === 'loans_all') cols = ['Usuario', 'Libro', 'Vence', 'Estado'];
+
+            let hHtml = '<tr>';
+            cols.forEach(c => hHtml += `<th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">${c}</th>`);
+            hHtml += `<th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">Acciones</th></tr>`;
+            els.head.innerHTML = hHtml;
+
+            data.forEach(row => {
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-gray-50 border-b';
+                let tds = '';
+                if(view === 'books') {
+                    tds += `<td><span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded">${row.isbn}</span></td><td class="font-medium">${row.title}</td><td class="text-gray-500">${row.authorFullName || '-'}</td><td>${row.availableCopies > 0 ? `<span class="text-teal-600 font-bold bg-teal-50 px-2 py-1 rounded-full text-xs">${row.availableCopies} disp.</span>` : `<span class="text-rose-500 font-bold bg-rose-50 px-2 py-1 rounded-full text-xs">Agotado</span>`}</td>`;
+                } else if(view === 'users') {
+                    tds += `<td class="font-medium">${row.username}</td><td class="text-gray-500">${row.email}</td><td><span class="text-xs font-bold px-2 py-1 rounded bg-gray-100 text-gray-600">${(row.roles[0] || '').replace('ROLE_', '')}</span></td>`;
+                } else if(view.includes('loans')) {
+                    const due = new Date(row.dueDate);
+                    const isOverdue = !row.returned && due < new Date();
+                    const dateClass = isOverdue ? 'text-red-600 font-bold' : 'text-gray-500';
+                    if(view === 'loans_me') tds += `<td class="font-mono text-gray-400 text-xs">#${row.id}</td><td>${row.isbn}</td>`;
+                    else tds += `<td class="font-bold text-gray-700">${row.username}</td><td>${row.isbn}</td>`;
+                    tds += `<td class="text-sm text-gray-500">${new Date(row.loanDate).toLocaleDateString()}</td><td class="${dateClass}">${due.toLocaleDateString()} ${isOverdue ? '⚠️' : ''}</td>`;
+                    tds += `<td>${row.returned ? '<span class="bg-teal-100 text-teal-700 px-2 py-1 rounded-md text-xs font-bold">Devuelto</span>' : '<span class="bg-amber-100 text-amber-700 px-2 py-1 rounded-md text-xs font-bold">Pendiente</span>'}</td>`;
+                } else if(view === 'authors') {
+                    tds += `<td class="font-mono text-gray-400 text-xs">#${row.id}</td><td class="font-medium">${row.firstName}</td><td>${row.lastName}</td>`;
+                }
+
+                let actions = '<div class="flex justify-end gap-2">';
+                if(view === 'books') {
+                    if(row.availableCopies > 0) actions += `<button onclick="openLoanModal('${row.isbn}')" class="px-3 py-1 rounded bg-teal-500 text-white text-xs hover:bg-teal-600 transition shadow-sm shadow-teal-200">Pedir</button>`;
+                    if(currentUser.role === 'ROLE_ADMIN') actions += `<button onclick="deleteItem('/books/${row.isbn}', '${view}')" class="w-8 h-8 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center transition"><i class="fa-solid fa-trash"></i></button>`;
+                } else if(view.includes('loans') && !row.returned) {
+                    if(view === 'loans_all' || (view === 'loans_me' && ['ROLE_ADMIN', 'ROLE_LIBRARIAN'].includes(currentUser.role))) actions += `<button onclick="returnBook('${row.id}')" class="px-3 py-1 rounded bg-amber-500 text-white text-xs hover:bg-amber-600 transition shadow-sm shadow-amber-200">Devolver</button>`;
+                } else if(view === 'users' && currentUser.role === 'ROLE_ADMIN' && row.username !== currentUser.username) {
+                    actions += `<button onclick="openEditModal('${row.id}', '${row.email}')" class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-100 flex items-center justify-center transition"><i class="fa-solid fa-pen"></i></button><button onclick="deleteItem('/users/${row.id}', '${view}')" class="w-8 h-8 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center transition"><i class="fa-solid fa-trash"></i></button>`;
+                } else if(view === 'authors' && currentUser.role === 'ROLE_ADMIN') {
+                    actions += `<button onclick="deleteItem('/authors/${row.id}', '${view}')" class="w-8 h-8 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center transition"><i class="fa-solid fa-trash"></i></button>`;
+                }
+                actions += '</div>';
+
+                tr.innerHTML = tds.replace(/<td>/g, '<td class="px-6 py-4 whitespace-nowrap text-sm">') + `<td class="px-6 py-4 text-right">${actions}</td>`;
+                els.body.appendChild(tr);
+            });
+        }
+
+        // CRUD Handlers
+        async function handleCreateBook(e) { e.preventDefault(); if(await fetchApi('/books', 'POST', {isbn: document.getElementById('b_isbn').value, title: document.getElementById('b_title').value, publicationYear: parseInt(document.getElementById('b_year').value), totalCopies: parseInt(document.getElementById('b_copies').value), authorId: parseInt(document.getElementById('b_authorId').value)})) { showToast('Libro creado', true); loadView('books'); } }
+        async function handleCreateAuthor(e) { e.preventDefault(); if(await fetchApi('/authors', 'POST', {firstName: document.getElementById('a_name').value, lastName: document.getElementById('a_lastname').value})) { showToast('Autor creado', true); loadView('authors'); } }
+        async function handleCreateUser(e) { e.preventDefault(); if(await fetchApi('/users', 'POST', {username: document.getElementById('u_user').value, email: document.getElementById('u_email').value, password: document.getElementById('u_pass').value, role: document.getElementById('u_role').value})) { showToast('Usuario creado', true); loadView('users'); } }
+        async function returnBook(id) { if(confirm("¿Devolver?")) if(await fetchApi(`/loans/${id}/return`, 'POST')) { showToast('Devuelto', true); loadView(document.getElementById('tableTitle').textContent.includes('Mis') ? 'loans_me' : 'loans_all'); addNotification(`Devolución ID: ${id}`, 'info'); } }
+        async function deleteItem(path, view) { if(confirm("¿Eliminar?")) if(await fetchApi(path, 'DELETE') !== null) { showToast('Eliminado', true); loadView(view); addNotification('Elemento eliminado', 'info'); } }
+
+        // --- LOAN LOGIC WITH MODAL ---
+        function openLoanModal(isbn) {
+            document.getElementById('loan_isbn').value = isbn;
+            document.getElementById('loan_isbn_display').textContent = isbn;
+            updateReturnDatePreview();
+            // Mostrar input de usuario solo si es staff
+            const isStaff = ['ROLE_ADMIN', 'ROLE_LIBRARIAN'].includes(currentUser.role);
+            document.getElementById('loan_user_container').classList.toggle('hidden', !isStaff);
+            toggleModal('loanModal');
+        }
+
+        document.getElementById('loanForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const isbn = document.getElementById('loan_isbn').value;
+            const days = parseInt(document.getElementById('loan_days').value);
+            let username = null;
+            
+            const userInput = document.getElementById('loan_user');
+            if(!userInput.parentElement.classList.contains('hidden')) {
+                username = userInput.value.trim() || null;
+            }
+
+            const body = { isbn, username, days };
+            
+            if(await fetchApi('/loans', 'POST', body)) {
+                showToast('Préstamo registrado con éxito', true);
+                toggleModal('loanModal');
+                loadView('books');
+                addNotification(`Préstamo registrado: ${isbn} (${days} días)`, 'success');
+            }
+        });
+
+        // UI Utils
+        function showForm(id) { document.getElementById('formsContainer').classList.remove('hidden'); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#formsContainer > div:not(#'+id+')').forEach(e => e.classList.add('hidden')); }
+        function hideForms() { document.getElementById('formsContainer').classList.add('hidden'); }
+        function toggleModal(id) { document.getElementById(id).classList.toggle('hidden'); }
+        function openEditModal(id, email) { document.getElementById('edit_user_id').value = id; document.getElementById('edit_email').value = email; toggleModal('editModal'); }
+        document.getElementById('editUserForm').addEventListener('submit', async e => { e.preventDefault(); if(await fetchApi(`/users/${document.getElementById('edit_user_id').value}`, 'PUT', {email: document.getElementById('edit_email').value, role: document.getElementById('edit_role').value, password: document.getElementById('edit_password').value})) { showToast('Actualizado', true); toggleModal('editModal'); loadView('users'); } });
+        
+        function showToast(msg, success) {
+            const t = document.getElementById('toast');
+            t.innerHTML = `<i class="fa-solid ${success?'fa-check':'fa-triangle-exclamation'}"></i> ${msg}`;
+            t.className = `fixed bottom-6 right-6 px-6 py-4 rounded-xl text-white font-bold shadow-2xl transform translate-y-20 opacity-0 transition-all duration-500 z-50 flex items-center gap-3 ${success?'bg-green-600':'bg-red-600'}`;
+            t.classList.remove('hidden', 'translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3000);
+            if(!success) addNotification(msg, 'error');
+        }
+
+        // Listeners
+        document.getElementById('loginForm').addEventListener('submit', e => { e.preventDefault(); handleAuth('login', { username: document.getElementById('login_user').value, password: document.getElementById('login_pass').value }); });
+        document.getElementById('registerForm').addEventListener('submit', e => { e.preventDefault(); handleAuth('register', { username: document.getElementById('reg_user').value, email: document.getElementById('reg_email').value, password: document.getElementById('reg_pass').value }); });
+    </script>
+</body>
+</html>
